@@ -330,4 +330,4 @@ if page == "Overview":
     with c: show_card("◇", tr("risk"), tr("risk_desc"))
     st.markdown("---")
     st.markdown(f"**{tr('transparency')}**")
-    st.caption(tr("not_ad
+    st.caption(tr("not_advice"))
