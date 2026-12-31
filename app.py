@@ -714,9 +714,11 @@ elif page == "Risk Management":
 
     st.markdown("---")
     st.markdown("### Risk principles")
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
+        with c1:
         card("01", "Define risk", "Know the amount you may lose before entering.")
+
     with c2:
-        card("02", "Plan position size
+        card("02", "Plan position size", "Position size should reflect your risk limit.")
+
+    with c3:
+        card("03", "Review exposure", "Avoid concentrating too much capital in one position.")
