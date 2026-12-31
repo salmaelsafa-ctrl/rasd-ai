@@ -299,4 +299,144 @@ elif page == "Options Scanner":
         if not ticker: st.warning(tr("enter_ticker"))
         elif max_p<min_p: st.error(tr("premium_error"))
         else:
-            st.session_state.scanner_filters={"ticker":ticker,"
+            st.session_state.scanner_filters={"ticker":ticker,"type":cp,"expiration":str(expiry),"min":min_p,"max":max_p,"risk":profile}
+            snapshots,err=alpaca_options(ticker)
+            if err: provider_error(err)
+            else:
+                rows=[]
+                for contract,snap in (snapshots or {}).items():
+                    parsed=parse_occ(contract)
+                    if not parsed: continue
+                    exp,kind,strike=parsed
+                    trade=snap.get("latestTrade") or {}
+                    quote=snap.get("latestQuote") or {}
+                    greeks=snap.get("greeks") or {}
+                    premium=trade.get("p")
+                    if kind==cp and exp>=expiry and premium is not None and min_p<=float(premium)<=max_p:
+                        rows.append({"Contract":contract,"Expiry":str(exp),"Type":kind,"Strike":strike,
+                                     "Last":premium,"Bid":quote.get("bp"),"Ask":quote.get("ap"),
+                                     "Delta":greeks.get("delta"),"Gamma":greeks.get("gamma"),
+                                     "Theta":greeks.get("theta"),"Vega":greeks.get("vega")})
+                if rows: st.dataframe(rows,use_container_width=True,hide_index=True)
+                else: st.info(tr("no_contracts"))
+    if st.session_state.scanner_filters:
+        st.markdown(f"**{tr('saved')}**")
+        st.json(st.session_state.scanner_filters)
+    st.caption("Alpaca indicative options data is not a full OPRA real-time feed.")
+
+# ================= SAUDI MARKET =================
+elif page == "Saudi Market":
+    hero(tr("saudi_kicker"),tr("saudi_title"),tr("saudi_desc2"))
+    st.markdown(f'<div class="section-title">{tr("market_overview")}</div>',unsafe_allow_html=True)
+    summary,err=sahmk_summary()
+    if err: provider_error(err)
+    elif summary: st.json(summary)
+    else: st.info(tr("no_data"))
+    st.markdown(f'<div class="section-title">{tr("saudi_lookup")}</div>',unsafe_allow_html=True)
+    symbol=st.text_input(tr("saudi_symbol"),placeholder="2222",key="saudi_symbol_input")
+    x,y=st.columns(2)
+    with x:
+        if st.button(tr("prepare_saudi"),use_container_width=True):
+            if symbol.strip():
+                st.session_state.selected_symbol=symbol.strip().upper()
+                st.session_state.selected_market="Saudi"
+                go("Stock Analysis")
+            else: st.warning(tr("enter_ticker"))
+    with y:
+        if st.button(tr("fetch"),use_container_width=True):
+            if symbol.strip():
+                quote,err=sahmk_quote(symbol.strip().upper())
+                if err: provider_error(err)
+                elif quote: st.json(quote)
+                else: st.info(tr("no_data"))
+            else: st.warning(tr("enter_ticker"))
+    st.caption(tr("saudi_note"))
+
+# ================= STOCK ANALYSIS =================
+elif page == "Stock Analysis":
+    hero(tr("stock_kicker"),tr("stock_title"),tr("stock_desc"))
+    market_options=["US Market","Saudi Market"]
+    idx=0 if st.session_state.selected_market=="US" else 1
+    market=st.selectbox(tr("market"),market_options,index=idx)
+    market_code="US" if market=="US Market" else "Saudi"
+    symbol=st.text_input("Ticker / رمز السهم",value=st.session_state.selected_symbol).strip().upper()
+    if st.button(tr("fetch"),key="analysis_fetch"):
+        if not symbol: st.warning(tr("enter_ticker"))
+        elif market_code=="US":
+            trade,err=alpaca_trade(symbol)
+            if err: provider_error(err)
+            elif trade:
+                st.success(f"{symbol}: ${float(trade.get('p',0)):,.2f}")
+                st.caption(f"Alpaca IEX · {trade.get('t','')}")
+            else: st.info(tr("no_data"))
+        else:
+            quote,err=sahmk_quote(symbol)
+            if err: provider_error(err)
+            elif quote: st.json(quote)
+            else: st.info(tr("no_data"))
+    st.markdown(f'<div class="section-title">{tr("price_levels")}</div>',unsafe_allow_html=True)
+    direction_label=st.selectbox(tr("direction"),[tr("long"),tr("short")])
+    direction="Long" if direction_label==tr("long") else "Short"
+    a,b,c=st.columns(3)
+    with a: entry=st.number_input(tr("entry"),min_value=0.0,value=0.0,step=0.01,key="an_entry")
+    with b: target=st.number_input(tr("target"),min_value=0.0,value=0.0,step=0.01,key="an_target")
+    with c: stop=st.number_input(tr("stop"),min_value=0.0,value=0.0,step=0.01,key="an_stop")
+    if st.button(tr("calculate"),use_container_width=True):
+        if not symbol: st.warning(tr("enter_ticker"))
+        elif min(entry,target,stop)<=0: st.warning(tr("positive"))
+        elif direction=="Long" and not stop<entry<target: st.warning(tr("long_rule"))
+        elif direction=="Short" and not target<entry<stop: st.warning(tr("short_rule"))
+        else:
+            reward=abs(target-entry); risk=abs(entry-stop)
+            x,y,z=st.columns(3)
+            with x: st.metric("Target move",f"{reward/entry*100:.2f}%")
+            with y: st.metric("Stop distance",f"{risk/entry*100:.2f}%")
+            with z: st.metric("Reward / Risk",f"1 : {reward/risk:.2f}")
+            st.caption(tr("not_advice"))
+    st.info(tr("ai_note"))
+
+# ================= RISK MANAGEMENT =================
+elif page == "Risk Management":
+    hero(tr("risk_kicker"),tr("risk_title"),tr("risk_desc"))
+    st.markdown(f'<div class="section-title">{tr("risk_title")}</div>',unsafe_allow_html=True)
+    l,r=st.columns(2)
+    with l:
+        capital=st.number_input(tr("capital"),min_value=0.0,value=10000.0,step=500.0)
+        risk_pct=st.number_input(tr("risk_pct"),min_value=0.1,max_value=100.0,value=1.0,step=0.1)
+        direction_label=st.selectbox(tr("direction"),[tr("long"),tr("short")],key="risk_direction")
+    with r:
+        entry=st.number_input(tr("entry"),min_value=0.0,value=10.0,step=0.1,key="risk_entry")
+        stop=st.number_input(tr("stop"),min_value=0.0,value=9.5,step=0.1,key="risk_stop")
+    qty_input=st.number_input("Optional quantity (0 = calculate) / كمية اختيارية",min_value=0,value=0,step=1)
+    if st.button(tr("calculate_risk"),use_container_width=True):
+        direction="Long" if direction_label==tr("long") else "Short"
+        valid=(stop<entry) if direction=="Long" else (stop>entry)
+        if capital<=0 or entry<=0 or stop<=0: st.error(tr("positive"))
+        elif not valid: st.error(tr("risk_rule"))
+        else:
+            max_risk=capital*risk_pct/100
+            per_share=abs(entry-stop)
+            qty=qty_input if qty_input>0 else int(max_risk/per_share)
+            position=qty*entry
+            actual_risk=qty*per_share
+            x,y,z=st.columns(3)
+            with x: st.metric(tr("max_risk"),f"{max_risk:,.2f}")
+            with y: st.metric(tr("quantity"),f"{qty:,}")
+            with z: st.metric(tr("position_value"),f"{position:,.2f}")
+            st.metric("Risk for selected quantity",f"{actual_risk:,.2f}")
+            if position>capital: st.warning(tr("capital_warning"))
+            if actual_risk>max_risk: st.warning("Selected quantity exceeds the risk limit.")
+            st.caption(tr("risk_excludes"))
+            st.caption(tr("not_advice"))
+
+# ================= ABOUT RASD =================
+elif page == "About RASD":
+    hero(tr("about_kicker"),tr("about_title"),tr("about_desc"))
+    a,b,c=st.columns(3)
+    with a: card("◈",tr("about_sep"),tr("about_sep_desc"))
+    with b: card("⌁",tr("about_data"),tr("about_data_desc"))
+    with c: card("◇",tr("about_risk"),tr("about_risk_desc"))
+    st.markdown("---")
+    st.markdown(f"**{tr('transparency')}**")
+    st.caption(tr("not_advice"))
+    st.info(tr("ai_note"))
