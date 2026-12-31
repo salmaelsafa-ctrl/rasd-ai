@@ -9,132 +9,224 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
 
+:root {
+ --bg:#0B0E13;
+ --panel:#141A23;
+ --gold:#D8B568;
+ --green:#27C58B;
+ --red:#F06470;
+ --muted:#929BAA;
+}
 html, body, [class*="css"] {
-    font-family: 'Cairo', sans-serif;
+ font-family:'Cairo',sans-serif !important;
 }
 .stApp {
-    background: #090B10;
-    color: #F4F4F4;
+ background:var(--bg);
+ color:#F4F5F7;
 }
 .block-container {
-    max-width: 1400px;
-    padding-top: 2rem;
+ max-width:1200px;
+ padding:2rem 1.4rem 4rem;
 }
-h1, h2, h3 {
-    color: #D5AC55 !important;
+h1,h2,h3 {
+ color:#F5F5F5 !important;
+ font-family:'Cairo',sans-serif !important;
 }
-[data-testid="stMetric"] {
-    background: #151922;
-    border: 1px solid #33313A;
-    padding: 18px;
-    border-radius: 14px;
+h1 {font-size:36px !important;font-weight:800 !important;}
+h2 {font-size:25px !important;}
+h3 {font-size:19px !important;}
+p,label,span {font-size:15px;}
+.hero {
+ background:linear-gradient(120deg,#1D2530,#111720);
+ border:1px solid #343C49;
+ border-radius:22px;
+ padding:25px;
+ margin-bottom:24px;
+}
+.brand {
+ color:var(--gold);
+ font-size:34px;
+ font-weight:800;
+ letter-spacing:1px;
+}
+.tagline {color:#C1C7D0;font-size:16px;}
+.section {
+ color:var(--gold);
+ font-size:23px;
+ font-weight:800;
+ margin:28px 0 15px;
+}
+.market-card {
+ background:var(--panel);
+ border:1px solid #293342;
+ border-radius:16px;
+ padding:18px;
+ min-height:110px;
+}
+.market-name {color:var(--muted);font-size:13px;}
+.market-value {color:#F4F5F7;font-size:20px;font-weight:700;margin-top:8px;}
+.market-note {color:var(--muted);font-size:12px;}
+.stTabs [data-baseweb="tab-list"] {
+ background:#141A23;
+ border-radius:12px;
+ padding:6px;
+ gap:5px;
+}
+.stTabs [data-baseweb="tab"] {
+ color:#C4CBD4;
+ border-radius:8px;
+}
+.stTabs [aria-selected="true"] {
+ background:#D8B568 !important;
+ color:#101318 !important;
 }
 .stButton button {
-    background: #C9A34E;
-    color: #090B10;
-    border: none;
-    border-radius: 9px;
-    font-weight: bold;
+ background:var(--gold);
+ color:#11151B;
+ border:0;
+ border-radius:10px;
+ font-weight:700;
+ min-height:44px;
+ width:100%;
 }
-div[data-testid="stTabs"] button {
-    color: #D5AC55;
+.stSelectbox div[data-baseweb="select"],
+.stTextInput input,
+.stNumberInput input {
+ background:#171E29;
+ border-color:#344051;
+ color:white;
+ border-radius:10px;
+ min-height:44px;
+}
+.stAlert {
+ border-radius:12px;
+}
+.footer {
+ border-top:1px solid #303744;
+ padding:25px 0;
+ text-align:center;
+ color:#8E98A8;
+ font-size:13px;
+ margin-top:40px;
+}
+@media(max-width:640px) {
+ .block-container {
+  padding:1.2rem .8rem 3rem;
+ }
+ h1 {font-size:27px !important;}
+ h2 {font-size:21px !important;}
+ .hero {padding:19px;border-radius:16px;}
+ .brand {font-size:28px;}
+ .market-card {padding:13px;min-height:95px;}
+ .market-value {font-size:17px;}
+ .section {font-size:20px;}
+ p,label,span {font-size:14px;}
 }
 </style>
 """, unsafe_allow_html=True)
 
+# HEADER
 st.markdown("""
-# 📡 RASD | رصد
-### راقب السوق. اكتشف الفرصة.
-""")
+<div class="hero">
+ <div class="brand">📡 RASD | رصد</div>
+ <div class="tagline">راقب السوق. اكتشف الفرصة.</div>
+</div>
+""", unsafe_allow_html=True)
 
-st.divider()
-
-st.markdown("## لوحة مراقبة الأسواق")
+st.markdown('<div class="section">نظرة عامة على الأسواق</div>',
+            unsafe_allow_html=True)
 
 market = st.radio(
-    "اختاري السوق",
-    ["🇺🇸 السوق الأمريكي", "🇸🇦 السوق السعودي"],
-    horizontal=True
+    "السوق",
+    ["🇺🇸 الأمريكي", "🇸🇦 السعودي"],
+    horizontal=True,
+    label_visibility="collapsed"
 )
 
 if "الأمريكي" in market:
-    st.markdown("### 🇺🇸 US MARKET")
-    a, b, c, d = st.columns(4)
-    a.metric("S&P 500", "بيانات غير متصلة")
-    b.metric("NASDAQ", "بانتظار الربط")
-    c.metric("QQQ", "بانتظار الربط")
-    d.metric("VIX", "بانتظار الربط")
+    cards = [
+        ("S&P 500","SPX"),
+        ("NASDAQ","NASDAQ"),
+        ("NASDAQ 100","QQQ"),
+        ("VOLATILITY","VIX")
+    ]
 else:
-    st.markdown("### 🇸🇦 SAUDI MARKET")
-    a, b, c, d = st.columns(4)
-    a.metric("TASI", "بانتظار الربط")
-    b.metric("الأسهم", "بانتظار الربط")
-    c.metric("السيولة", "بانتظار الربط")
-    d.metric("الاتجاه", "غير محدد")
+    cards = [
+        ("المؤشر العام","TASI"),
+        ("السوق السعودي","Tadawul"),
+        ("الأسهم","Stocks"),
+        ("السيولة","Liquidity")
+    ]
 
-st.info("هذه نسخة أولية. لم يتم ربط بيانات الأسعار الحقيقية حتى الآن.")
+cols = st.columns(2)
+for i, (name, symbol) in enumerate(cards):
+    with cols[i % 2]:
+        st.markdown(f"""
+        <div class="market-card">
+         <div class="market-name">{name}</div>
+         <div class="market-value">{symbol}</div>
+         <div class="market-note">بانتظار ربط الأسعار الحقيقية</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-st.divider()
+st.info("الأسعار الحقيقية والتحليلات المباشرة لم يتم ربطها بعد.")
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "📊 تحليل السوق",
-    "🎯 ماسح الفرص",
-    "📈 تحليل الأسهم",
-    "🛡️ إدارة المخاطر"
+st.markdown('<div class="section">مركز التحليل والتداول</div>',
+            unsafe_allow_html=True)
+
+t1,t2,t3,t4 = st.tabs([
+    "📊 السوق",
+    "🎯 العقود",
+    "📈 الأسهم",
+    "🛡️ المخاطر"
 ])
 
-with tab1:
+with t1:
     st.subheader("تحليل اتجاه السوق")
-    st.write("اختاري المؤشر لإعداد التحليل بعد ربط مصدر البيانات.")
-    symbol = st.selectbox(
-        "المؤشر",
-        ["SPX", "NASDAQ", "QQQ", "VIX", "TASI"]
+    index = st.selectbox(
+        "اختاري المؤشر",
+        ["SPX","NASDAQ","QQQ","VIX","TASI"]
     )
-    st.caption("لا توجد إشارة تداول فعلية قبل توفير بيانات السوق.")
-    st.metric("المؤشر المختار", symbol)
-    st.write("سيتم إضافة تحليل الاتجاه والدعم والمقاومة والزخم هنا.")
+    st.markdown(f"""
+    <div class="market-card">
+     <div class="market-name">المؤشر المختار</div>
+     <div class="market-value">{index}</div>
+     <div class="market-note">التحليل ينتظر بيانات السوق المباشرة</div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.write("سيتم إضافة الاتجاه والدعم والمقاومة والزخم.")
 
-with tab2:
-    st.subheader("ماسح عقود Options")
-    symbol = st.selectbox(
+with t2:
+    st.subheader("ماسح عقود الخيارات")
+    ticker = st.selectbox(
         "السهم",
-        ["SPY", "QQQ", "NVDA", "TSLA", "AAPL"],
-        key="option_symbol"
+        ["SPY","QQQ","NVDA","TSLA","AAPL"]
     )
-    direction = st.selectbox(
-        "الاتجاه المطلوب",
-        ["Call", "Put", "الاتجاهان"]
+    side = st.selectbox("نوع العقد",["Call","Put","الاثنان"])
+    duration = st.selectbox(
+        "الانتهاء",
+        ["0DTE","أسبوع","أسبوعان","شهر"]
     )
-    expiry = st.selectbox(
-        "مدة العقد",
-        ["0DTE", "أسبوع", "أسبوعان", "شهر"]
-    )
-    if st.button("🔍 ابدأ البحث عن الفرص"):
-        st.warning(
-            "الماسح في مرحلة التجهيز. "
-            "لا توجد بيانات عقود حقيقية متصلة حتى الآن."
-        )
-    st.caption("سيتم لاحقاً إضافة Strike وPremium وVolume وOpen Interest وGreeks.")
+    if st.button("🔍 فحص الفرص"):
+        st.warning("الماسح لم يتصل بسلاسل العقود الحقيقية بعد.")
+    st.caption("سيشمل الماسح لاحقاً سعر العقد وStrike وVolume وOpen Interest وGreeks.")
 
-with tab3:
-    st.subheader("محلل الأسهم")
-    stock = st.text_input(
-        "اكتبي رمز السهم",
+with t3:
+    st.subheader("تحليل الأسهم")
+    ticker_stock = st.text_input(
+        "رمز السهم",
         placeholder="مثال: NVDA أو 2222"
     )
     if st.button("تحليل السهم"):
-        if stock.strip():
-            st.info(
-                f"تم اختيار {stock.upper()}. "
-                "التحليل ينتظر ربط بيانات الأسعار."
-            )
+        if ticker_stock.strip():
+            st.info("تم تسجيل الرمز. التحليل ينتظر ربط بيانات الأسعار.")
         else:
-            st.warning("اكتبي رمز السهم أولاً.")
+            st.warning("اكتبي رمز السهم.")
 
-with tab4:
-    st.subheader("إدارة المخاطر")
+with t4:
+    st.subheader("حاسبة إدارة المخاطر")
     capital = st.number_input(
         "رأس المال بالدولار",
         min_value=0.0,
@@ -142,20 +234,19 @@ with tab4:
         step=100.0
     )
     risk = st.slider(
-        "نسبة المخاطرة للصفقة %",
-        min_value=0.5,
-        max_value=5.0,
-        value=1.0,
-        step=0.5
+        "المخاطرة المخططة للصفقة %",
+        0.5,5.0,1.0,0.5
     )
-    stop = capital * risk / 100
-    st.metric("الحد الأقصى للخسارة المخطط لها", f"${stop:.2f}")
-    st.caption("حساب توضيحي وليس ضماناً للحد من الخسارة.")
-
-st.divider()
+    st.metric(
+        "المبلغ المعرض للمخاطرة",
+        f"${capital*risk/100:,.2f}"
+    )
+    st.caption("حساب تخطيطي وليس ضماناً لعدم الخسارة.")
 
 st.markdown("""
-<div style="text-align:center; color:#A5A5A5; padding:20px">
-RASD © 2026 | راقب السوق. اكتشف الفرصة.
+<div class="footer">
+ RASD | رصد<br>
+ راقب السوق. اكتشف الفرصة.<br>
+ © 2026
 </div>
 """, unsafe_allow_html=True)
